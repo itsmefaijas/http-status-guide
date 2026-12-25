@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTTP Status Code Guide — meaning, causes and fixes</title>
+<meta name="description" content="Search every HTTP status code: what 404, 403, 502 or 524 means in plain English, the usual causes, and how to fix it. Includes Cloudflare 52x codes. Works offline.">
+<link rel="stylesheet" href="styles.css"></head>
+<body>
+<header class="top"><h1>HTTP Status Code Guide</h1><p>What the number means, why it happens, how to fix it</p></header>
+<main>
+<section class="card">
+  <input id="q" type="search" placeholder="Type a code (404, 5xx) or words (cookies, timeout, upload)" aria-label="Search status codes" autofocus>
+  <div class="row filters" id="filters"></div>
+  <label class="field"><span><input id="official" type="checkbox"> Official codes only</span></label>
+  <p class="note" id="count" aria-live="polite"></p>
+</section>
+<section id="list"></section>
+</main>
+<footer class="note">Built by Faijas Thacharakkal · <a href="https://github.com/itsmefaijas/http-status-guide">Source on GitHub</a> · MIT</footer>
+<script src="statuses.js"></script><script src="app.js"></script>
+</body></html>
