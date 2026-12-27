@@ -92,5 +92,92 @@
       return words.every(function (w) { return hay.indexOf(w) >= 0; });
     });
   }
-  return { LIST: LIST, CLASSES: CLASSES, get: get, search: search };
+
+  /** Read a raw response or `curl -sIL` output (redirect chains too) into hops. */
+  function parseResponse(text) {
+    var hops = [], cur = null;
+    String(text || '').replace(/\r/g, '').split('\n').forEach(function (line) {
+      var m = /^\s*(HTTP\/[\d.]+)\s+(\d{3})\s*(.*)$/i.exec(line);
+      if (m) { cur = { version: m[1].toUpperCase(), code: +m[2], reason: m[3].trim(), headers: {} }; hops.push(cur); return; }
+      var h = /^\s*([A-Za-z0-9-]+)\s*:\s*(.*)$/.exec(line);
+      if (h && cur) { var k = h[1].toLowerCase(); cur.headers[k] = cur.headers[k] ? cur.headers[k] + ', ' + h[2].trim() : h[2].trim(); }
+    });
+    return hops;
+  }
+  /** Plain-English warnings for one hop (and the chain, when given). */
+  function audit(hop, chain) {
+    var w = [], h = hop.headers || {}, c = hop.code, ct = (h['content-type'] || '').toLowerCase();
+    if (!get(c)) w.push(c + ' is not a code this guide knows. Check the server or proxy that sent it.');
+    if (c >= 300 && c < 400 && c !== 304 && !h.location) w.push('Redirect without a Location header, so browsers have nowhere to go.');
+    if (h.location && /^http:\/\//i.test(h.location)) w.push('Redirects to an http:// address. Point it at https:// to avoid an extra hop and mixed content.');
+    if (c === 401 && !h['www-authenticate']) w.push('401 should include a WWW-Authenticate header that says how to sign in.');
+    if (c === 405 && !h.allow) w.push('405 should include an Allow header that lists the methods that work.');
+    if ((c === 429 || c === 503) && !h['retry-after']) w.push('Add Retry-After so clients know when to try again.');
+    if (c === 302 && chain && chain.length > 1 && chain[chain.length - 1].code === 200) w.push('A 302 here tells search engines the move is temporary. Use 301 or 308 if it is permanent.');
+    if (c === 200 && /text\/html/.test(ct)) {
+      if (!h['strict-transport-security']) w.push('No Strict-Transport-Security header: browsers may still try http:// first.');
+      if (!h['x-content-type-options']) w.push('No X-Content-Type-Options: nosniff header.');
+      if (!h['content-security-policy']) w.push('No Content-Security-Policy header.');
+    }
+    if (c === 200 && !h['cache-control'] && !h.expires) w.push('No Cache-Control header, so caching is left to guesswork.');
+    if (c === 204 && h['content-length'] && h['content-length'] !== '0') w.push('204 must not have a body, but Content-Length is ' + h['content-length'] + '.');
+    if (chain && hop === chain[0] && chain.length > 2) w.push('This URL goes through ' + (chain.length - 1) + ' redirects. Link straight to the final address.');
+    return w;
+  }
+  /** Code that sends this status, in a few server languages. */
+  function snippet(code, lang) {
+    code = Number(code); var redir = code >= 300 && code < 400 && code !== 304, url = 'https://example.com/new-page';
+    var T = {
+      express: redir ? "res.redirect(" + code + ", '" + url + "');" : code === 204 ? 'res.sendStatus(204);' : "res.status(" + code + ").json({ error: '" + ((get(code) || {}).name || 'Error') + "' });",
+      flask: redir ? "return redirect('" + url + "', code=" + code + ")" : code === 204 ? "return '', 204" : "return jsonify(error='" + ((get(code) || {}).name || 'Error') + "'), " + code,
+      php: redir ? "header('Location: " + url + "', true, " + code + ");\nexit;" : 'http_response_code(' + code + ');',
+      nginx: redir ? 'location = /old-page {\n    return ' + code + ' ' + url + ';\n}' : 'location = /page {\n    return ' + code + ';\n}',
+      apache: redir ? 'Redirect ' + code + ' /old-page ' + url : code === 410 ? 'Redirect gone /old-page' : 'RewriteRule ^page$ - [R=' + code + ',L]',
+      fetch: "const res = await fetch(url);\nif (res.status === " + code + ") {\n  // " + ((get(code) || {}).fix || 'handle it') + "\n}"
+    };
+    return T[lang] || null;
+  }
+  var LANGS = { express: 'Node (Express)', flask: 'Python (Flask)', php: 'PHP', nginx: 'nginx', apache: 'Apache .htaccess', fetch: 'Check in JavaScript' };
+  /** "Which code should my API return?" situations. */
+  var PICK = [
+    ['A GET found the record', 200, 'Return the data.'],
+    ['A POST created a new record', 201, 'Add a Location header with the new URL.'],
+    ['The job was queued and will finish later', 202, 'Return a URL where the client can check progress.'],
+    ['A DELETE or update worked and there is nothing to send back', 204, 'Send no body.'],
+    ['The JSON could not be parsed', 400, 'Say which part failed.'],
+    ['Fields are present but invalid (bad email, too short)', 422, 'Return each field and its problem.'],
+    ['No token, or the token expired', 401, 'Send WWW-Authenticate.'],
+    ['Signed in, but not allowed to do this', 403, 'Do not hint whether the record exists if that is private.'],
+    ['The record does not exist', 404, 'Use 404 for private records too, to avoid leaking that they exist.'],
+    ['The method is wrong for this URL', 405, 'Send Allow.'],
+    ['The record was edited by someone else since it was read', 409, 'Or 412 if you use If-Match with ETags.'],
+    ['Duplicate: that email is already registered', 409, 'Explain what clashes.'],
+    ['The upload is too big', 413, 'Say the limit.'],
+    ['Wrong Content-Type for the body', 415, 'Say which types you accept.'],
+    ['Too many requests from this client', 429, 'Send Retry-After.'],
+    ['The plan or credits ran out', 402, 'Link to billing.'],
+    ['An unexpected exception on the server', 500, 'Log it; do not show the stack trace.'],
+    ['Down for maintenance or overloaded', 503, 'Send Retry-After.'],
+    ['A service this API calls timed out', 504, 'Or 502 if it answered with garbage.'],
+    ['The page moved for good', 301, 'Use 308 for APIs so POST stays POST.'],
+    ['Send the user to another page after a form POST', 303, 'The browser follows with GET.']
+  ].map(function (r) { return { situation: r[0], code: r[1], tip: r[2] }; });
+  /** The redirect codes side by side. */
+  var REDIRECTS = [
+    { code: 301, permanent: true, keepsMethod: false, cached: true, use: 'Moved page or domain' },
+    { code: 302, permanent: false, keepsMethod: false, cached: false, use: 'Short-term moves, login' },
+    { code: 303, permanent: false, keepsMethod: false, cached: false, use: 'After a form POST' },
+    { code: 307, permanent: false, keepsMethod: true, cached: false, use: 'Temporary, API calls' },
+    { code: 308, permanent: true, keepsMethod: true, cached: true, use: 'Moved API endpoint' }
+  ];
+  /** Quiz question: a code and four names to choose from (deterministic for a seed). */
+  function quiz(seed, pool) {
+    var x = (seed >>> 0) || 1, rnd = function () { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+    var list = (pool || LIST).filter(function (s) { return s.official; }), ans = list[Math.floor(rnd() * list.length)], opts = [ans.name];
+    while (opts.length < 4) { var o = list[Math.floor(rnd() * list.length)].name; if (opts.indexOf(o) < 0) opts.push(o); }
+    for (var i = opts.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = opts[i]; opts[i] = opts[j]; opts[j] = t; }
+    return { code: ans.code, answer: ans.name, options: opts };
+  }
+
+  return { parseResponse: parseResponse, audit: audit, snippet: snippet, LANGS: LANGS, PICK: PICK, REDIRECTS: REDIRECTS, quiz: quiz, LIST: LIST, CLASSES: CLASSES, get: get, search: search };
 });

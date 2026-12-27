@@ -10,6 +10,11 @@ A fast, searchable guide to HTTP status codes: what each number means in plain E
 - Filter by class (1xx–5xx) and hide unofficial codes
 - For each code: meaning, common causes, what to do, and where it is defined (RFC 9110 names, such as 413 Content Too Large and 422 Unprocessable Content)
 - Clickable tags (seo, api, cache, cloudflare, …) and shareable links like `#404`
+- Code to send or check each status in Express, Flask, PHP, nginx, Apache and fetch, with copy buttons
+- Response checker: paste `curl -sIL` output or browser headers to see the redirect chain explained, with warnings (missing Location, Retry-After, WWW-Authenticate or Allow, http:// redirects, temporary redirects, long chains, missing security and cache headers)
+- "Which code should my API return?" picker for 21 common situations
+- 301, 302, 303, 307 and 308 compared side by side
+- Quiz mode to learn the codes
 - Works offline; one small data file
 
 ## Use the data

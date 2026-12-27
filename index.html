@@ -15,6 +15,14 @@
 <body>
 <header class="top"><h1>HTTP Status Code Guide</h1><p>What the number means, why it happens, how to fix it</p></header>
 <main>
+<nav class="row tabs" id="tabs" aria-label="Tools">
+  <button type="button" data-tab="guide" aria-pressed="true">Guide</button>
+  <button type="button" data-tab="check">Check a response</button>
+  <button type="button" data-tab="pick">Which code to return?</button>
+  <button type="button" data-tab="redir">Redirects compared</button>
+  <button type="button" data-tab="quiz">Quiz</button>
+</nav>
+<div data-panel="guide">
 <section class="card">
   <input id="q" type="search" placeholder="Type a code (404, 5xx) or words (cookies, timeout, upload)" aria-label="Search status codes" autofocus>
   <div class="row filters" id="filters"></div>
@@ -22,6 +30,31 @@
   <p class="note" id="count" aria-live="polite"></p>
 </section>
 <section id="list"></section>
+</div>
+<section class="card" data-panel="check" hidden>
+  <h2>Check a response</h2>
+  <p class="note">Paste the output of <code>curl -sIL https://your-site</code> or the response headers from your browser's Network tab. Nothing leaves this page.</p>
+  <textarea id="raw" spellcheck="false" placeholder="HTTP/2 301&#10;location: https://www.example.com/"></textarea>
+  <div class="row"><button class="primary" id="checkBtn" type="button">Explain it</button><button id="sampleBtn" type="button">Try a sample</button></div>
+  <div id="hops" aria-live="polite"></div>
+</section>
+<section class="card" data-panel="pick" hidden>
+  <h2>Which code should my API return?</h2>
+  <label class="field">What happened<select id="situation"></select></label>
+  <div id="pickOut"></div>
+</section>
+<section class="card" data-panel="redir" hidden>
+  <h2>Redirects compared</h2>
+  <div class="tablewrap"><table class="redir"><thead><tr><th>Code</th><th>Permanent</th><th>Keeps POST as POST</th><th>Cached by browsers</th><th>Use it for</th></tr></thead><tbody id="redirBody"></tbody></table></div>
+  <p class="note">For SEO, use 301 or 308 for permanent moves. For APIs, prefer 307 and 308 so the method and body stay the same.</p>
+</section>
+<section class="card" data-panel="quiz" hidden>
+  <h2>Learn the codes</h2>
+  <p class="quizcode" id="qCode"></p>
+  <div class="quizopts" id="qOpts"></div>
+  <p class="note" id="qMsg" aria-live="polite"></p>
+  <div class="row"><button id="qNext" type="button">Next question</button><span class="note" id="qScore"></span></div>
+</section>
 </main>
 <footer class="note">Built by Faijas Thacharakkal · <a href="https://github.com/itsmefaijas/http-status-guide">Source on GitHub</a> · MIT · <a href="https://github.com/itsmefaijas">More projects</a></footer>
 <script src="statuses.js"></script><script src="app.js"></script>

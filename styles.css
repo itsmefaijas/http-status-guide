@@ -100,3 +100,15 @@ footer a{color:var(--blue);font-weight:600}
 .c1 .n{color:#7f8c8d}.c2 .n{color:#2e8b57}.c3 .n{color:#2980b9}.c4 .n{color:#d35400}.c5 .n{color:#c0392b}
 .code dl{display:grid;grid-template-columns:7rem 1fr;gap:.2rem .6rem;margin:.4rem 0 0;font-size:.9rem}.code dt{font-weight:600;opacity:.8}
 .tag{font-size:.7rem;padding:.05rem .4rem;border-radius:.6rem;background:rgba(127,127,127,.15)}
+
+/* v3 features */
+.tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 1rem}.tabs button[aria-pressed=true]{background:#1E9FE6;color:#fff}
+#raw{width:100%;min-height:9rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
+.hop{border:1px solid rgba(127,127,127,.25);border-radius:.6rem;padding:.7rem .9rem;margin:.6rem 0}
+.hop h3{margin:0;display:flex;gap:.6rem;align-items:baseline}.hop .n,.pick .n{font-size:1.5rem;font-weight:700}
+.warn li{color:var(--err)}.okl li{color:var(--ok)}
+.send{margin-top:.5rem}.send summary{cursor:pointer;font-weight:600;color:var(--blue)}.send pre{white-space:pre-wrap;margin:.4rem 0}
+.tablewrap{overflow-x:auto}.redir{border-collapse:collapse;width:100%}.redir th,.redir td{border-bottom:1px solid var(--line);padding:.45rem .6rem;text-align:left}
+.quizcode{font-size:3rem;font-weight:800;margin:.2rem 0;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.quizopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.5rem}
+.quizopts .right{background:#2e8b57;color:#fff}.quizopts .wrong{background:#c0392b;color:#fff}
